@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1 · 朗读练习 Read Aloud</title>
+<style>
+  :root{
+    --orange:#E8A33D;
+    --orange-soft:#FBE4C6;
+    --blue:#4A78A8;
+    --blue-soft:#DCE6F1;
+    --dark:#333;
+    --grey:#8a8a8a;
+    --bg:#f4f2ec;
+    --card:#ffffff;
+    --shadow:0 2px 8px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);
+    color:var(--dark);
+    padding:20px 14px 60px;
+  }
+  header{
+    text-align:center;
+    max-width:900px;
+    margin:0 auto 18px;
+  }
+  h1{
+    font-size:1.7rem;
+    margin:0 0 4px;
+    color:var(--dark);
+  }
+  .subtitle{
+    color:var(--orange);
+    font-weight:700;
+    font-size:1.05rem;
+    margin:0 0 10px;
+  }
+  .hint{
+    color:var(--grey);
+    font-size:.9rem;
+    margin:0 auto;
+    max-width:640px;
+    line-height:1.5;
+  }
+  .toolbar{
+    max-width:900px;
+    margin:16px auto;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    justify-content:center;
+  }
+  .toolbar button{
+    border:none;
+    border-radius:22px;
+    padding:9px 18px;
+    font-size:.95rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:transform .05s ease, box-shadow .15s ease;
+    box-shadow:var(--shadow);
+  }
+  .btn-play{background:var(--orange);color:#fff;}
+  .btn-stop{background:#fff;color:var(--dark);}
+  .btn-play:active,.btn-stop:active{transform:scale(.97);}
+  .speed-wrap{
+    display:flex;align-items:center;gap:8px;
+    background:#fff;border-radius:22px;padding:6px 14px;box-shadow:var(--shadow);
+    font-size:.9rem;color:var(--dark);
+  }
+  .speed-wrap input{cursor:pointer;}
+  .warn{
+    max-width:900px;margin:0 auto 14px;
+    background:#fff3e0;border:1px solid var(--orange);
+    color:#8a5a12;border-radius:10px;padding:10px 14px;font-size:.86rem;line-height:1.5;
+    display:none;
+  }
+  .groups{
+    max-width:900px;margin:0 auto;
+    display:flex;flex-direction:column;gap:22px;
+  }
+  .group-title{
+    font-size:1rem;font-weight:700;color:var(--blue);
+    border-bottom:2px solid var(--orange);
+    padding-bottom:5px;margin:0 0 4px;
+  }
+  .list{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+    gap:10px;
+  }
+  .word{
+    background:var(--card);
+    border-radius:12px;
+    padding:12px 14px;
+    box-shadow:var(--shadow);
+    display:flex;
+    align-items:center;
+    gap:12px;
+    cursor:pointer;
+    border:2px solid transparent;
+    transition:border-color .15s ease, transform .05s ease;
+    user-select:none;
+  }
+  .word:hover{border-color:var(--blue-soft);}
+  .word:active{transform:scale(.98);}
+  .word.speaking{border-color:var(--orange);background:var(--orange-soft);}
+  .speaker{
+    flex:0 0 auto;
+    width:34px;height:34px;border-radius:50%;
+    background:var(--blue-soft);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--blue);font-size:1.1rem;
+  }
+  .word.speaking .speaker{background:var(--orange);color:#fff;}
+  .text{display:flex;flex-direction:column;line-height:1.25;}
+  .pinyin{font-size:1.05rem;font-weight:600;color:var(--dark);}
+  .hanzi{font-size:1.25rem;color:var(--blue);letter-spacing:2px;}
+  footer{
+    max-width:900px;margin:34px auto 0;
+    text-align:center;color:var(--grey);font-size:.8rem;line-height:1.5;
+  }
+  @media (max-width:480px){
+    .list{grid-template-columns:1fr 1fr;}
+    .pinyin{font-size:.95rem;}
+    .hanzi{font-size:1.1rem;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>读一读 Read Aloud</h1>
+  <p class="subtitle">Lesson 1 · bo / po / mo 发音与声调练习</p>
+  <p class="hint">点任意一个词卡，听老师（浏览器）读一遍，然后跟读。也可以点 <b>▶ 全部朗读</b> 让它从头念到尾。</p>
+</header>
+
+<div class="warn" id="warn"></div>
+
+<div class="toolbar">
+  <button class="btn-play" id="playAll">▶ 全部朗读 Play all</button>
+  <button class="btn-stop" id="stopAll">■ 停止 Stop</button>
+  <div class="speed-wrap">
+    <span>语速</span>
+    <input type="range" id="rate" min="0.5" max="1.1" step="0.1" value="0.8">
+    <span id="rateVal">0.8×</span>
+  </div>
+</div>
+
+<div class="groups" id="groups"></div>
+
+<footer>
+  发音由浏览器语音合成生成，仅供跟读参考，个别词的声调机器读法可能不够标准，以老师课堂示范为准。<br>
+  MoTai Mandarin · 莫太中文
+</footer>
+
+<script>
+const DATA = [
+  { title: "b 组 · bo", words: [
+    { p:"bóbo",  h:"伯伯" },
+    { p:"bókè",  h:"博客" },
+    { p:"bóshì", h:"博士" },
+  ]},
+  { title: "m 组 · mo", words: [
+    { p:"mófǎng",  h:"模仿" },
+    { p:"móhu",    h:"模糊" },
+    { p:"mòshēng", h:"陌生" },
+    { p:"mòhé",    h:"墨盒" },
+    { p:"mòjìng",  h:"墨镜" },
+    { p:"mòshuǐ",  h:"墨水" },
+    { p:"pōlà",    h:"泼辣" },
+  ]},
+  { title: "p 组 · po / bo", words: [
+    { p:"pópo",     h:"婆婆" },
+    { p:"pòchǎn",   h:"破产" },
+    { p:"pòhuài",   h:"破坏" },
+    { p:"pòjiù",    h:"破旧" },
+    { p:"dǎ pò",    h:"打破" },
+    { p:"guǎngbō",  h:"广播" },
+    { p:"qīmò",     h:"期末" },
+    { p:"shàng pō", h:"上坡" },
+    { p:"xià pō",   h:"下坡" },
+    { p:"shuǐbō",   h:"水波" },
+  ]},
+];
+
+// ---- build DOM ----
+const groupsEl = document.getElementById('groups');
+const allCards = [];
+DATA.forEach(group => {
+  const g = document.createElement('div');
+  const t = document.createElement('h2');
+  t.className = 'group-title';
+  t.textContent = group.title;
+  g.appendChild(t);
+  const list = document.createElement('div');
+  list.className = 'list';
+  group.words.forEach(w => {
+    const card = document.createElement('div');
+    card.className = 'word';
+    card.innerHTML =
+      '<div class="speaker">🔊</div>' +
+      '<div class="text"><span class="pinyin">'+w.p+'</span>' +
+      '<span class="hanzi">'+w.h+'</span></div>';
+    card.dataset.hanzi = w.h;
+    card.addEventListener('click', () => speakOne(card));
+    list.appendChild(card);
+    allCards.push(card);
+  });
+  g.appendChild(list);
+  groupsEl.appendChild(g);
+});
+
+// ---- speech ----
+const synth = window.speechSynthesis;
+let zhVoice = null;
+let queueTimer = null;
+
+function pickVoice(){
+  const voices = synth.getVoices();
+  // prefer a mainland Mandarin voice
+  zhVoice = voices.find(v => /zh(-|_)?CN/i.test(v.lang))
+         || voices.find(v => /^zh/i.test(v.lang))
+         || voices.find(v => /chinese|mandarin/i.test(v.name))
+         || null;
+  const warn = document.getElementById('warn');
+  if (!voices.length) return; // may fire again on voiceschanged
+  if (!zhVoice){
+    warn.style.display = 'block';
+    warn.innerHTML = '⚠ 没有检测到中文语音包，浏览器可能读不出普通话。建议用 <b>Chrome</b> 或 <b>Edge</b> 打开，或在系统里安装中文语音后重试。';
+  } else {
+    warn.style.display = 'none';
+  }
+}
+pickVoice();
+if (speechSynthesis.onvoiceschanged !== undefined){
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+const rate = document.getElementById('rate');
+const rateVal = document.getElementById('rateVal');
+rate.addEventListener('input', () => rateVal.textContent = rate.value + '×');
+
+function clearHighlights(){
+  allCards.forEach(c => c.classList.remove('speaking'));
+}
+
+function makeUtter(text){
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN';
+  if (zhVoice) u.voice = zhVoice;
+  u.rate = parseFloat(rate.value);
+  u.pitch = 1;
+  return u;
+}
+
+function speakOne(card){
+  synth.cancel();
+  clearTimeout(queueTimer);
+  clearHighlights();
+  card.classList.add('speaking');
+  const u = makeUtter(card.dataset.hanzi);
+  u.onend = () => card.classList.remove('speaking');
+  u.onerror = () => card.classList.remove('speaking');
+  synth.speak(u);
+}
+
+function playAll(){
+  synth.cancel();
+  clearTimeout(queueTimer);
+  clearHighlights();
+  let i = 0;
+  const step = () => {
+    if (i >= allCards.length){ clearHighlights(); return; }
+    const card = allCards[i];
+    clearHighlights();
+    card.classList.add('speaking');
+    card.scrollIntoView({behavior:'smooth', block:'center'});
+    const u = makeUtter(card.dataset.hanzi);
+    u.onend = () => { i++; queueTimer = setTimeout(step, 350); };
+    u.onerror = () => { i++; queueTimer = setTimeout(step, 350); };
+    synth.speak(u);
+  };
+  step();
+}
+
+function stopAll(){
+  synth.cancel();
+  clearTimeout(queueTimer);
+  clearHighlights();
+}
+
+document.getElementById('playAll').addEventListener('click', playAll);
+document.getElementById('stopAll').addEventListener('click', stopAll);
+window.addEventListener('beforeunload', () => synth.cancel());
+</script>
+</body>
+</html>
